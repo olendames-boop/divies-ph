@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DIVIES | Premium Philippine Dive Gear & Spot Depth Explorer</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet JS & CSS for Depth Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: {
+                            950: '#030A12',
+                            900: '#061A2B',
+                            800: '#0A253D',
+                            700: '#103554',
+                            600: '#184970',
+                        },
+                        cyan: {
+                            400: '#00F0FF',
+                            500: '#00C2D1',
+                            600: '#00A3B0',
+                        },
+                        coral: {
+                            400: '#FF7A59',
+                            500: '#E55C3B',
+                        },
+                        sand: {
+                            400: '#FFD166',
+                            500: '#F4B860',
+                            600: '#DCA24D',
+                        },
+                        foam: '#F0F9FA'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #061A2B;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #00C2D1;
+            border-radius: 3px;
+        }
+        /* Map custom styling */
+        .leaflet-container {
+            background: #041220 !important;
+        }
+        .leaflet-popup-content-wrapper {
+            background: #0A253D !important;
+            color: #F0F9FA !important;
+            border: 1px solid #00C2D1 !important;
+            border-radius: 8px !important;
+        }
+        .leaflet-popup-tip {
+            background: #0A253D !important;
+        }
+    </style>
+</head>
+<body class="bg-navy-950 text-foam font-sans antialiased custom-scrollbar">
+
+    <!-- Top Promo Bar -->
+    <div class="bg-gradient-to-r from-cyan-600 via-navy-800 to-coral-500 text-center py-2 px-4 text-xs font-semibold tracking-wider text-white">
+        🇵🇭 EXPLORE DIVIES GEAR & PHILIPPINE DIVE SPOTS
+    </div>
+
+    <!-- Navigation Header -->
+    <header class="sticky top-0 z-40 bg-navy-900/95 backdrop-blur-md border-b border-navy-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <!-- Brand Logo -->
+            <a href="#" class="flex items-center gap-2 group">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-sand-500 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                    <i class="fa-solid fa-water-ladder text-navy-900 text-xl font-black"></i>
+                </div>
+                <div>
+                    <span class="text-2xl font-extrabold tracking-wider bg-gradient-to-r from-cyan-400 via-foam to-sand-400 bg-clip-text text-transparent">DIVIES</span>
+                    <span class="block text-[9px] text-cyan-400 uppercase tracking-widest font-bold">Dive Gear & Exploration</span>
+                </div>
+            </a>
+
+            <!-- Desktop Nav Links -->
+            <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-gray-300">
+                <a href="#hero" class="hover:text-cyan-400 transition-colors">Home</a>
+                <a href="#depth-map" class="hover:text-cyan-400 transition-colors flex items-center gap-1">
+                    <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span> Spot Depth Map
+                </a>
+                <a href="#shop" class="hover:text-cyan-400 transition-colors">Shop Gear</a>
+                <a href="#about" class="hover:text-cyan-400 transition-colors">The 29° Technology</a>
+                <a href="#discover" class="hover:text-cyan-400 transition-colors">Discover</a>
+            </nav>
+
+            <!-- Action Utilities -->
+            <div class="flex items-center gap-4">
+                <button onclick="toggleCart()" class="relative p-2.5 rounded-xl bg-navy-800 border border-navy-700 hover:border-cyan-400 text-foam transition-all flex items-center gap-2">
+                    <i class="fa-solid fa-shopping-bag text-cyan-400"></i>
+                    <span class="hidden sm:inline text-xs font-semibold">Cart</span>
+                    <span id="cart-badge" class="absolute -top-1 -right-1 bg-sand-500 text-navy-950 font-bold text-[10px] w-5 h-5 rounded-full flex items-center justify-center shadow-md">0</span>
+                </button>
+                <a href="#shop" class="hidden lg:inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-sand-500 to-coral-500 hover:from-sand-400 hover:to-coral-400 text-navy-950 font-bold text-sm transition-all shadow-lg shadow-sand-500/20">
+                    Shop Fins <i class="fa-solid fa-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <nav aria-label="Mobile quick navigation" class="md:hidden flex justify-center gap-5 overflow-x-auto bg-navy-950 py-3 px-4 text-xs font-semibold text-cyan-400 border-b border-navy-800"><a href="#discover">Discover</a><a href="#depth-map">Dive map</a><a href="#shop">Shop</a><a href="#community">Community</a></nav>
+    <!-- Banner Hero Section (Optimized with Diver Visual) -->
+    <section id="hero" class="relative min-h-[620px] lg:min-h-[680px] flex items-center overflow-hidden bg-navy-950">
+        <!-- Background Visual from divies-hero.webp -->
+        <div class="absolute inset-0 z-0">
+            <img src="divies-hero.webp" alt="Freediver gliding over a sunlit coral reef" class="w-full h-full object-cover object-center opacity-75 lg:opacity-85 transform scale-105 filter saturate-125 brightness-95">
+            <!-- Overlay Gradient for text readability -->
+            <div class="absolute inset-0 bg-gradient-to-r from-navy-950 via-navy-950/85 to-transparent"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-navy-950 via-transparent to-navy-950/50"></div>
+            <!-- Animated sun rays & particles effect -->
+            <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-cyan-500/10 via-transparent to-transparent pointer-events-none"></div>
+        </div>
+
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
+            <div class="max-w-2xl">
+                <!-- Trust Badge -->
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-navy-800/90 border border-cyan-500/30 text-cyan-400 text-xs font-bold uppercase tracking-wider mb-6">
+                    <span class="w-2 h-2 rounded-full bg-sand-500 animate-ping"></span>
+                    YOUR PHILIPPINE DIVE COMPANION
+                </div>
+
+                <!-- Headline -->
+                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.1] mb-6">
+                    Find Your Next Dive.<br>
+                    <span class="bg-gradient-to-r from-cyan-400 via-cyan-300 to-sand-400 bg-clip-text text-transparent">Gear Up for the Ocean.</span>
+                </h1>
+
+                <p class="text-gray-300 text-lg sm:text-xl leading-relaxed mb-8 max-w-xl">
+                    Discover dive destinations across the Philippines, explore gear made for the water, and connect with the diving community — all in one place.
+                </p>
+
+                <!-- High-Converting CTAs -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 mb-8">
+                    <a href="#shop" class="flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-gradient-to-r from-sand-500 via-sand-400 to-coral-500 hover:from-sand-400 hover:to-coral-400 text-navy-950 font-extrabold text-base transition-all transform hover:-translate-y-0.5 shadow-xl shadow-sand-500/20">
+                        Shop Dive Gear <i class="fa-solid fa-cart-shopping"></i>
+                    </a>
+                    <a href="#depth-map" class="flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-navy-900 border-2 border-cyan-400/60 hover:border-cyan-400 hover:bg-navy-800 text-cyan-400 font-bold text-base transition-all">
+                        Explore Dive Spots <i class="fa-solid fa-map-location-dot"></i>
+                    </a>
+                </div>
+
+                <div class="flex flex-wrap gap-3 text-xs sm:text-sm text-gray-200 border-t border-white/20 pt-6" aria-label="DIVIES highlights">
+                  <span class="rounded-full bg-navy-900/80 px-4 py-2 border border-white/15"><i class="fa-solid fa-water text-cyan-400 mr-2"></i>Explore Philippine waters</span>
+                  <span class="rounded-full bg-navy-900/80 px-4 py-2 border border-white/15"><i class="fa-solid fa-compass text-cyan-400 mr-2"></i>Discover dive destinations</span>
+                  <span class="rounded-full bg-navy-900/80 px-4 py-2 border border-white/15"><i class="fa-solid fa-bag-shopping text-sand-400 mr-2"></i>Find your dive gear</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+    <!-- Clear value proposition and exploration paths -->
+    <section id="discover" class="bg-navy-950 py-16 sm:py-20 border-b border-navy-800">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-3xl mx-auto mb-10">
+          <p class="text-cyan-400 text-xs font-bold uppercase tracking-[.24em] mb-3">Why DIVIES?</p>
+          <h2 class="text-3xl sm:text-4xl font-black leading-tight">From your first breath-hold to your next ocean adventure.</h2>
+          <p class="text-gray-400 mt-4 text-base">A home for Filipino divers to discover places, explore equipment, and find their next reason to get in the water.</p>
+        </div>
+        <div class="grid md:grid-cols-3 gap-5">
+          <a href="#depth-map" class="group rounded-2xl overflow-hidden border border-navy-700 bg-navy-900 hover:border-cyan-400 transition-all focus:outline-none focus:ring-2 focus:ring-cyan-400">
+            <div class="h-44 relative overflow-hidden"><img src="divies-hero.webp" loading="lazy" alt="Underwater reef and freediver" class="w-full h-full object-cover object-right group-hover:scale-105 transition-transform duration-500"><div class="absolute inset-0 bg-gradient-to-t from-navy-950 to-transparent"></div><i class="fa-solid fa-map-location-dot absolute bottom-4 left-5 text-cyan-400 text-2xl"></i></div>
+            <div class="p-6"><h3 class="text-xl font-bold">Discover dive spots</h3><p class="text-sm text-gray-400 mt-2">Explore locations across the Philippines on an interactive map.</p><span class="inline-block text-cyan-400 font-semibold text-sm mt-4">Explore the map →</span></div>
+          </a>
+          <a href="#shop" class="group rounded-2xl overflow-hidden border border-navy-700 bg-navy-900 hover:border-cyan-400 transition-all focus:outline-none focus:ring-2 focus:ring-cyan-400">
+            <div class="h-44 relative overflow-hidden bg-gradient-to-br from-navy-800 via-cyan-950 to-navy-950 flex items-center justify-center"><i class="fa-solid fa-person-swimming text-7xl text-cyan-400/75 group-hover:scale-110 transition-transform duration-500"></i><span class="absolute bottom-3 left-5 text-xs font-bold text-sand-400">THE DIVIES COLLECTION</span></div>
+            <div class="p-6"><h3 class="text-xl font-bold">Choose your gear</h3><p class="text-sm text-gray-400 mt-2">Browse fins and accessories with product details updated from our catalog.</p><span class="inline-block text-cyan-400 font-semibold text-sm mt-4">Browse the shop →</span></div>
+          </a>
+          <a href="#community" class="group rounded-2xl overflow-hidden border border-navy-700 bg-navy-900 hover:border-cyan-400 transition-all focus:outline-none focus:ring-2 focus:ring-cyan-400">
+            <div class="h-44 relative overflow-hidden bg-gradient-to-br from-cyan-900 via-navy-800 to-navy-950 flex items-center justify-center"><i class="fa-solid fa-people-group text-7xl text-sand-400/80 group-hover:scale-110 transition-transform duration-500"></i><span class="absolute bottom-3 left-5 text-xs font-bold text-cyan-400">COMING NEXT</span></div>
+            <div class="p-6"><h3 class="text-xl font-bold">Meet the dive community</h3><p class="text-sm text-gray-400 mt-2">A directory for instructors and dive schools is in development.</p><span class="inline-block text-cyan-400 font-semibold text-sm mt-4">See what's coming →</span></div>
+          </a>
+        </div>
+      </div>
+    </section>
+    <section id="community" class="bg-navy-900 border-y border-navy-800 py-12">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div><p class="text-cyan-400 text-xs font-bold uppercase tracking-widest mb-2">The next chapter</p><h2 class="text-2xl sm:text-3xl font-extrabold">A better way to find your dive people.</h2><p class="text-gray-400 mt-2 max-w-2xl">We're building a directory of dive instructors and schools. Listings and booking are not live yet.</p></div>
+        <a href="#depth-map" class="shrink-0 px-6 py-3 rounded-xl border border-cyan-400 text-cyan-400 font-bold hover:bg-navy-800">Explore locations <i class="fa-solid fa-arrow-right ml-2"></i></a>
+      </div>
+    </section>
+
+    <!-- Interactive Spot Depth Map Section -->
+    <section id="depth-map" class="py-16 bg-navy-900 border-t border-b border-navy-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2 text-cyan-400 text-sm font-bold uppercase tracking-wider mb-2">
+                        <i class="fa-solid fa-compass animate-spin" style="animation-duration: 6s;"></i> Philippine Dive Spot Reference Guide
+                    </div>
+                    <h2 class="text-3xl font-extrabold text-foam tracking-tight">Interactive Diving Spot Depth Explorer</h2>
+                    <p class="text-gray-400 mt-1 max-w-2xl">Explore Philippine dive destinations. Reference depths and conditions are illustrative and must not be used for dive planning.</p>
+                </div>
+                <!-- Interactive Quick Filter Tabs -->
+                <div class="flex flex-wrap gap-2" id="spot-buttons">
+                    <!-- Dynamic buttons injected via JS -->
+                </div>
+            </div>
+
+            <!-- Map Layout Container -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Map Area -->
+                <div class="lg:col-span-2 bg-navy-950 rounded-2xl border border-navy-800 overflow-hidden relative shadow-2xl h-[480px]" style="z-index: 1;">
+                    <div id="map" class="w-full h-full"></div>
+                    <div class="absolute top-4 left-4 bg-navy-900/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-cyan-400/30 text-xs text-cyan-400 font-semibold z-[1000] flex items-center gap-1.5 shadow-lg">
+                        <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span> Click markers to explore locations
+                    </div>
+                </div>
+
+                <!-- Dynamic Spot Telemetry & Gear Recommender -->
+                <div class="bg-navy-800/60 border border-navy-700 rounded-2xl p-6 flex flex-col justify-between shadow-xl">
+                    <div id="telemetry-panel">
+                        <div class="flex items-center justify-between border-b border-navy-700 pb-4 mb-4">
+                            <div>
+                                <span class="text-xs text-cyan-400 font-bold uppercase tracking-wider block">CURRENTLY VIEWING</span>
+                                <h3 id="spot-name" class="text-2xl font-extrabold text-foam">Mabini, Anilao</h3>
+                                <p id="spot-province" class="text-xs text-gray-400"><i class="fa-solid fa-location-dot text-coral-400 mr-1"></i> Batangas, Philippines</p>
+                            </div>
+                            <div class="bg-navy-900 border border-cyan-500/20 px-3 py-1.5 rounded-xl text-center">
+                                <span class="text-xs text-gray-400 block uppercase font-bold text-[9px]">MAX DEPTH</span>
+                                <span id="spot-depth" class="text-xl font-black text-cyan-400">38m</span>
+                            </div>
+                        </div>
+
+                        <!-- Depth gauge visualizer -->
+                        <div class="mb-6">
+                            <div class="flex justify-between text-xs text-gray-400 mb-1.5">
+                                <span>Reef Shallows (0m)</span>
+                                <span>Dropoff</span>
+                                <span id="gauge-max-label">Deep Wall (38m)</span>
+                            </div>
+                            <div class="h-3 w-full bg-navy-950 rounded-full overflow-hidden border border-navy-700 p-0.5 relative">
+                                <div id="depth-progress" class="h-full bg-gradient-to-r from-cyan-400 via-cyan-500 to-navy-600 rounded-full transition-all duration-700" style="width: 38%;"></div>
+                            </div>
+                            <p id="spot-desc" class="text-sm text-gray-300 mt-3 leading-relaxed">
+                                World-class critter diving, macro photography, and steep wall drop-offs into deep blue waters with mild to strong currents.
+                            </p>
+                        </div>
+
+                        <!-- Spot Specific Specs -->
+                        <div class="grid grid-cols-2 gap-3 mb-6">
+                            <div class="bg-navy-900/80 p-3 rounded-xl border border-navy-700/50">
+                                <span class="text-[10px] text-gray-400 uppercase font-bold block">Water Temp</span>
+                                <span id="spot-temp" class="text-sm font-bold text-foam"><i class="fa-solid fa-thermometer text-coral-400 mr-1"></i> 26°C - 29°C</span>
+                            </div>
+                            <div class="bg-navy-900/80 p-3 rounded-xl border border-navy-700/50">
+                                <span class="text-[10px] text-gray-400 uppercase font-bold block">Current Profile</span>
+                                <span id="spot-current" class="text-sm font-bold text-foam"><i class="fa-solid fa-wind text-cyan-400 mr-1"></i> Moderate to Strong</span>
+                            </div>
+                        </div>
+
+                        <!-- Calibrated Fin Recommendation -->
+                        <div class="bg-gradient-to-br from-navy-900 to-cyan-950/40 border border-cyan-500/30 rounded-xl p-4 mb-4">
+                            <div class="flex items-center gap-2 mb-2">
+                                <i class="fa-solid fa-circle-check text-sand-500"></i>
+                                <span class="text-xs font-bold uppercase tracking-wider text-sand-400">Recommended Gear Calibration</span>
+                            </div>
+                            <h4 id="rec-gear-title" class="text-base font-extrabold text-foam">DIVIES T700 Carbon (Medium Stiffness)</h4>
+                            <p id="rec-gear-desc" class="text-xs text-gray-400 mt-1">
+                                Ideal medium carbon feedback to push through Batangas channel currents without straining your calves.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- CTA Match -->
+                    <button onclick="scrollToGearAndSelect()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-sand-500 to-coral-500 hover:from-sand-400 hover:to-coral-400 text-navy-950 font-extrabold text-sm transition-all text-center flex items-center justify-center gap-2 shadow-lg shadow-sand-500/10">
+                        View Calibration in Shop <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Ecommerce Shop Section -->
+    <section id="shop" class="py-16 bg-navy-950">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="mb-10 text-center">
+                <span class="text-cyan-400 text-sm font-bold uppercase tracking-wider">THE STOREFRONT</span>
+                <h2 class="text-3xl sm:text-4xl font-extrabold text-foam mt-1">Handcrafted Carbon & Composite Fins</h2>
+                <p class="text-gray-400 mt-2 max-w-xl mx-auto">Explore high-propulsion blades engineered with 29° anatomical blade angles for maximum efficiency in Philippine waters.</p>
+                
+                <!-- Category Filter Tabs -->
+                <div class="flex justify-center gap-2 mt-6">
+                    <button onclick="filterShop('all')" id="tab-all" class="px-5 py-2 rounded-full text-sm font-bold transition-all bg-cyan-500 text-navy-950">
+                        All Gear
+                    </button>
+                    <button onclick="filterShop('carbon')" id="tab-carbon" class="px-5 py-2 rounded-full text-sm font-bold transition-all bg-navy-800 border border-navy-700 hover:border-cyan-400 text-gray-300">
+                        Carbon Fiber
+                    </button>
+                    <button onclick="filterShop('fiberglass')" id="tab-fiberglass" class="px-5 py-2 rounded-full text-sm font-bold transition-all bg-navy-800 border border-navy-700 hover:border-cyan-400 text-gray-300">
+                        Fiberglass & Composite
+                    </button>
+                    <button onclick="filterShop('accessories')" id="tab-accessories" class="px-5 py-2 rounded-full text-sm font-bold transition-all bg-navy-800 border border-navy-700 hover:border-cyan-400 text-gray-300">
+                        Accessories
+                    </button>
+                </div>
+            </div>
+
+            <!-- Products Grid: populated from published Google Sheets CSV -->
+            <div id="product-message" class="text-center text-gray-400 py-5" role="status">Loading DIVIES products…</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8" id="product-grid"></div>
+
+        </div>
+    </section>
+
+    <!-- Why Divies Section -->
+    <section id="about" class="py-16 bg-navy-900 border-t border-navy-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <div>
+                    <span class="text-cyan-400 text-sm font-bold uppercase tracking-wider block mb-2">THE 29° DIFFERENCE</span>
+                    <h2 class="text-3xl sm:text-4xl font-extrabold text-foam tracking-tight mb-6">Explore the Details Behind Your Fins</h2>
+                    <p class="text-gray-300 leading-relaxed mb-6">
+                        Blade angle, stiffness, and foot-pocket fit all shape how a fin feels in the water. Explore our product specifications and choose the right combination for your needs.
+                    </p>
+
+                    <div class="space-y-4">
+                        <div class="flex items-start gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-400/30 flex items-center justify-center text-cyan-400 shrink-0 mt-1">
+                                <i class="fa-solid fa-bolt"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-foam text-sm">Designed for Comfortable Kicking</h4>
+                                <p class="text-xs text-gray-400 mt-0.5">Blade comfort and performance depend on individual technique and fit.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-sand-500/10 border border-sand-400/30 flex items-center justify-center text-sand-400 shrink-0 mt-1">
+                                <i class="fa-solid fa-shield"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-foam text-sm">T700 Carbon Fiber Matrix</h4>
+                                <p class="text-xs text-gray-400 mt-0.5">Vacuum infused with marine epoxy for maximum elastic recoil and snap.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-3">
+                            <div class="w-8 h-8 rounded-lg bg-coral-500/10 border border-coral-400/30 flex items-center justify-center text-coral-400 shrink-0 mt-1">
+                                <i class="fa-solid fa-map"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-foam text-sm">Designed for Real Diving Needs</h4>
+                                <p class="text-xs text-gray-400 mt-0.5">Explore gear for training, travel, and recreational freediving.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Blueprint visual -->
+                <div class="bg-navy-950 p-6 rounded-2xl border border-navy-800 shadow-2xl relative overflow-hidden">
+                    <div class="absolute top-4 right-4 bg-navy-900 border border-cyan-500/20 px-2.5 py-1 rounded text-[10px] text-cyan-400 font-mono">
+                        SPEC // MODEL-29-T700
+                    </div>
+                    <span class="text-xs font-bold text-cyan-400 uppercase tracking-widest block mb-4">Engineering Blueprint</span>
+                    <svg class="w-full h-64 text-cyan-400 opacity-80" viewBox="0 0 400 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <line x1="20" y1="170" x2="380" y2="170" stroke="#103554" stroke-width="1" stroke-dasharray="4 4"/>
+                        <line x1="60" y1="20" x2="60" y2="180" stroke="#103554" stroke-width="1" stroke-dasharray="4 4"/>
+                        <!-- Fin outline -->
+                        <path d="M60 140 L100 135 L160 100 L240 85 L360 70 L340 130 L220 135 L120 155 Z" stroke="#00C2D1" stroke-width="1.5" fill="#0A253D" fill-opacity="0.3"/>
+                        <path d="M160 100 L320 80" stroke="#00F0FF" stroke-width="2"/>
+                        <path d="M160 100 L350 115" stroke="#FFD166" stroke-width="1"/>
+                        <!-- Angle marker -->
+                        <path d="M160 100 A 60 60 0 0 1 200 120" stroke="#FF7A59" stroke-width="2" fill="none"/>
+                        <text x="215" y="115" fill="#FF7A59" font-size="12" font-weight="bold">29° ATTACK ANGLE</text>
+                        <!-- Labels -->
+                        <text x="65" y="125" fill="#F0F9FA" font-size="10">Foot Pocket Mount</text>
+                        <text x="240" y="65" fill="#00F0FF" font-size="10">T700 High-Resilience Carbon Matrix</text>
+                        <text x="310" y="155" fill="#A0B8C8" font-size="9">Calibrated Water Channels</text>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="reviews" class="py-12 bg-navy-950"><div class="max-w-7xl mx-auto px-4 text-center"><h2 class="text-2xl font-bold">DIVIES Community</h2><p class="text-gray-400 mt-2">Verified customer stories coming soon.</p></div></section>
+
+    <!-- Shopping Cart Slide-over Drawer -->
+    <div id="cart-drawer" class="fixed inset-y-0 right-0 max-w-md w-full bg-navy-900 shadow-2xl border-l border-navy-800 transform translate-x-full transition-transform duration-300 z-50 flex flex-col justify-between">
+        <div class="p-6 overflow-y-auto flex-1 custom-scrollbar">
+            <div class="flex items-center justify-between border-b border-navy-800 pb-4 mb-4">
+                <h3 class="text-lg font-bold text-foam flex items-center gap-2">
+                    <i class="fa-solid fa-shopping-cart text-cyan-400"></i> Your Dive Kit
+                </h3>
+                <button onclick="toggleCart()" class="text-gray-400 hover:text-foam p-1">
+                    <i class="fa-solid fa-times text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Cart Items Container -->
+            <div id="cart-items" class="space-y-4">
+                <p class="text-gray-400 text-sm text-center py-8">Your cart is empty. Add some fins above!</p>
+            </div>
+        </div>
+
+        <!-- Checkout Summary Area -->
+        <div class="p-6 border-t border-navy-800 bg-navy-950">
+            <div class="space-y-2 mb-4">
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-400">Subtotal</span>
+                    <span id="cart-subtotal" class="font-bold text-foam">₱0</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-gray-400">Shipping (Nationwide)</span>
+                    <span id="cart-shipping" class="text-green-400 font-semibold">FREE</span>
+                </div>
+                <div class="border-t border-navy-800 pt-2 flex justify-between text-base font-extrabold">
+                    <span class="text-foam">Total</span>
+                    <span id="cart-total" class="text-sand-400">₱0</span>
+                </div>
+            </div>
+
+            <!-- Payment Methods Logos -->
+            <div class="mb-4 bg-navy-900 p-3 rounded-xl border border-navy-800">
+                <span class="text-[9px] text-gray-400 uppercase font-bold block mb-1.5 text-center">Accepted Philippine Payment Methods</span>
+                <div class="flex justify-center items-center gap-3 text-xs text-gray-400">
+                    <span class="bg-navy-950 px-2 py-1 rounded font-bold text-cyan-400">GCash</span>
+                    <span class="bg-navy-950 px-2 py-1 rounded font-bold text-purple-400">Maya</span>
+                    <span class="bg-navy-950 px-2 py-1 rounded font-bold text-yellow-500 font-mono">QRPh</span>
+                    <span class="bg-navy-950 px-2 py-1 rounded font-bold text-foam">COD</span>
+                </div>
+            </div>
+
+            <button onclick="simulateCheckout()" class="w-full py-4 rounded-xl bg-gradient-to-r from-sand-500 to-coral-500 hover:from-sand-400 hover:to-coral-400 text-navy-950 font-black text-center transition-all shadow-lg shadow-sand-500/20">
+                PROCEED TO CHECKOUT <i class="fa-solid fa-credit-card ml-1"></i>
+            </button>
+            <p class="text-[10px] text-center text-gray-400 mt-2.5">
+                <i class="fa-solid fa-lock text-cyan-400"></i> Checkout integration coming soon — no payments are collected
+            </p>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-navy-950 border-t border-navy-800 py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <div>
+                    <div class="flex items-center gap-2 mb-4">
+                        <div class="w-8 h-8 rounded-lg bg-cyan-500 flex items-center justify-center">
+                            <i class="fa-solid fa-water-ladder text-navy-900 text-sm font-black"></i>
+                        </div>
+                        <span class="text-xl font-extrabold tracking-wider text-foam">DIVIES</span>
+                    </div>
+                    <p class="text-xs text-gray-400 leading-relaxed">
+                        Precision-engineered carbon and composite dive fins calibrated to bathymetric depth profiles across the Philippine archipelago.
+                    </p>
+                </div>
+                <div>
+                    <h4 class="text-sm font-bold text-foam mb-3">Shop Gear</h4>
+                    <ul class="text-xs text-gray-400 space-y-2">
+                        <li><a href="#shop" class="hover:text-cyan-400">T700 Carbon Blades</a></li>
+                        <li><a href="#shop" class="hover:text-cyan-400">Fiberglass Fins</a></li>
+                        <li><a href="#shop" class="hover:text-cyan-400">Custom Foot Pockets</a></li>
+                        <li><a href="#shop" class="hover:text-cyan-400">Expedition Gear Bags</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-sm font-bold text-foam mb-3">Dive Sites</h4>
+                    <ul class="text-xs text-gray-400 space-y-2">
+                        <li><a href="#depth-map" class="hover:text-cyan-400">Anilao, Batangas (38m)</a></li>
+                        <li><a href="#depth-map" class="hover:text-cyan-400">Panglao, Bohol (45m)</a></li>
+                        <li><a href="#depth-map" class="hover:text-cyan-400">Coron, Palawan (42m)</a></li>
+                        <li><a href="#depth-map" class="hover:text-cyan-400">Moalboal, Cebu (50m)</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-sm font-bold text-foam mb-3">Customer Support</h4>
+                    <p class="text-xs text-gray-400 mb-2">Based in Metro Manila, PH</p>
+                    <p class="text-xs text-cyan-400 font-bold mb-3"><i class="fa-solid fa-envelope"></i> support@divies.ph</p>
+                    <div class="flex gap-3 text-gray-400">
+                        <a href="#" class="hover:text-cyan-400"><i class="fa-brands fa-facebook"></i></a>
+                        <a href="#" class="hover:text-cyan-400"><i class="fa-brands fa-instagram"></i></a>
+                        <a href="#" class="hover:text-cyan-400"><i class="fa-brands fa-tiktok"></i></a>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-navy-800 mt-8 pt-6 text-center text-[11px] text-gray-400">
+                &copy; 2026 DIVIES PH. All rights reserved. Handcrafted for Philippine ocean depth limits.
+            </div>
+        </div>
+    </footer>
+
+    <!-- Interactive Logic Script -->
+
+    <script>
+    const PRODUCTS_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRQ7eeHK7X8opYpTl6DxvMywXBdR9VAm450ZP3wdc77nqNmKIQCKnMx9zzjiO0FC0uwYXt5HN3s0OHk/pub?gid=0&single=true&output=csv';
+    const peso = value => new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP',maximumFractionDigits:0}).format(value);
+    const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const imageURL = value => {try {const u=new URL(String(value||'').trim()); return ['https:','http:'].includes(u.protocol)?u.href:''} catch{return ''}};
+    let products = [], cart = [], currentFilter = 'all', selectedSpot = null;
+    function setMessage(message){document.getElementById('product-message').textContent=message;document.getElementById('product-message').classList.toggle('hidden',!message)}
+    function normalizeRow(row){
+      const r={};Object.entries(row).forEach(([key,value])=>r[String(key).trim().replace(/^\uFEFF/,'')]=String(value??'').trim());
+      return {id:r.Product_ID,name:r.Product_Name,category:r.Category,price:Number((r.Price||'').replace(/[,₱\s]/g,'')),status:(r.Status||'').toLowerCase(),image:imageURL(r.Main_Image_URL),description:r.Description||'',compare:Number((r.Compare_At_Price||'').replace(/[,₱\s]/g,''))||0,featured:/^(true|yes|1)$/i.test(r.Featured||'')};
+    }
+    // Self-contained CSV parser: handles quoted commas, quotes and newlines without external scripts.
+    function parseCSV(text){
+      const rows=[];let row=[],field='',quoted=false;
+      text=String(text).replace(/^\uFEFF/,'');
+      for(let i=0;i<text.length;i++){
+        const c=text[i];
+        if(c==='"'){
+          if(quoted&&text[i+1]==='"'){field+='"';i++}else quoted=!quoted;
+        }else if(c===','&&!quoted){row.push(field);field=''}
+        else if((c==='\n'||c==='\r')&&!quoted){
+          if(c==='\r'&&text[i+1]==='\n')i++;
+          row.push(field);if(row.some(v=>v.trim()))rows.push(row);row=[];field='';
+        }else field+=c;
+      }
+      row.push(field);if(row.some(v=>v.trim()))rows.push(row);
+      if(!rows.length)return {headers:[],data:[]};
+      const headers=rows.shift().map(x=>x.trim());
+      return {headers,data:rows.map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]??''])))};
+    }
+    const SAMPLE_PRODUCTS=[
+      {id:'DIV001',name:'DIVIES Carbon Fins',category:'Carbon',price:9500,status:'active',image:'',description:'Sample product — connect Google Sheets to show your real description.',compare:0,featured:false},
+      {id:'DIV002',name:'DIVIES Fiberglass Fins',category:'Fiberglass',price:6800,status:'active',image:'',description:'Sample product — not synced with Google Sheets.',compare:0,featured:false}
+    ];
+    async function loadProducts(){
+      setMessage('Loading DIVIES products from Google Sheets…');
+      try {
+        const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);
+        let response;
+        try {response=await fetch(PRODUCTS_CSV_URL+'&_='+Date.now(),{cache:'no-store',signal:controller.signal})}
+        finally {clearTimeout(timeout)}
+        if(!response.ok)throw Error('Google Sheets returned HTTP '+response.status);
+        const csv=await response.text();
+        if(/^\s*</.test(csv))throw Error('Google returned an HTML page instead of CSV. Check the published CSV URL.');
+        const parsed=parseCSV(csv);
+        if(!parsed.headers.includes('Product_ID')||!parsed.headers.includes('Product_Name'))throw Error('Missing Product_ID or Product_Name header. Found: '+parsed.headers.join(', '));
+        products=parsed.data.map(normalizeRow).filter(p=>p.id&&p.name&&p.status==='active'&&Number.isFinite(p.price)&&p.price>=0);
+        renderProducts();
+        if(!products.length)setMessage('Google Sheet loaded, but no Active products were found. Check Status = Active, prices, and the published tab.');
+      } catch(error){
+        console.error('DIVIES product feed:',error);
+        products=SAMPLE_PRODUCTS.map(p=>({...p}));renderProducts();
+        setMessage('DEMO PRODUCTS ONLY — Google Sheets could not be loaded ('+error.message+'). Check the CSV link in a browser, ensure the Products tab is published, and check browser Console for CORS errors. Live prices and inventory are NOT connected.');
+      }
+    }
+    function renderProducts(){
+      const filtered=products.filter(p=>currentFilter==='all'||p.category.toLowerCase().includes(currentFilter));
+      const grid=document.getElementById('product-grid');grid.replaceChildren();
+      setMessage(filtered.length?'':products.length?'No products in this category yet.':'No active products found in your Google Sheet.');
+      filtered.forEach(p=>{
+        const card=document.createElement('div');card.className='product-card bg-navy-900 border border-navy-800 hover:border-cyan-500/40 rounded-2xl overflow-hidden transition-all flex flex-col shadow-xl';
+        const photo=p.image?`<img src="${escapeHTML(p.image)}" alt="${escapeHTML(p.name)}" loading="lazy" class="w-full h-full object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`:'';
+        card.innerHTML=`<div class="relative bg-navy-950 aspect-[4/3] flex items-center justify-center p-5">${photo}<div style="display:${p.image?'none':'flex'}" class="w-full h-full items-center justify-center text-gray-400 text-sm"><i class="fa-solid fa-image mr-2"></i> Photo unavailable</div>${p.featured?'<span class="absolute top-3 left-3 bg-sand-500 text-navy-950 text-xs font-bold rounded px-2 py-1">FEATURED</span>':''}</div><div class="p-6 flex-1 flex flex-col"><span class="text-xs font-bold uppercase text-cyan-400">${escapeHTML(p.category)}</span><h3 class="text-lg font-bold text-foam mt-2">${escapeHTML(p.name)}</h3><p class="text-sm text-gray-400 mt-2 flex-1">${escapeHTML(p.description)}</p><div class="mt-5 border-t border-navy-800 pt-4">${p.compare>p.price?`<span class="line-through text-gray-400 text-sm mr-2">${peso(p.compare)}</span>`:''}<span class="text-xl font-extrabold text-foam">${peso(p.price)}</span></div><button type="button" class="add-product mt-4 w-full py-3 rounded-xl bg-gradient-to-r from-sand-500 to-coral-500 text-navy-950 font-bold">Add to Cart</button></div>`;
+        card.querySelector('.add-product').addEventListener('click',()=>addToCart(p.id));grid.appendChild(card);
+      });
+    }
+    function filterShop(category){currentFilter=category;['all','carbon','fiberglass','accessories'].forEach(c=>{const b=document.getElementById('tab-'+c);if(!b)return;b.classList.toggle('bg-cyan-500',c===category);b.classList.toggle('text-navy-950',c===category);b.classList.toggle('bg-navy-800',c!==category);b.classList.toggle('text-gray-300',c!==category)});renderProducts()}
+    function addToCart(id){const p=products.find(p=>p.id===id);if(!p)return;const item=cart.find(i=>i.id===id);if(item)item.quantity++;else cart.push({id:p.id,name:p.name,price:p.price,quantity:1});renderCart();openCart()}
+    function changeQuantity(id,delta){const item=cart.find(i=>i.id===id);if(!item)return;item.quantity+=delta;if(item.quantity<=0)cart=cart.filter(i=>i!==item);renderCart()}
+    function renderCart(){const count=cart.reduce((n,i)=>n+i.quantity,0),subtotal=cart.reduce((n,i)=>n+i.quantity*i.price,0);document.getElementById('cart-badge').textContent=count;document.getElementById('cart-subtotal').textContent=peso(subtotal);document.getElementById('cart-total').textContent=peso(subtotal);const list=document.getElementById('cart-items');list.replaceChildren();if(!cart.length){list.innerHTML='<p class="text-gray-400 text-sm text-center py-8">Your cart is empty. Add some fins above!</p>';return}cart.forEach(i=>{const row=document.createElement('div');row.className='border-b border-navy-700 pb-4';row.innerHTML=`<p class="text-sm font-semibold">${escapeHTML(i.name)}</p><div class="flex justify-between items-center mt-2"><span class="text-sand-400">${peso(i.price*i.quantity)}</span><div class="flex gap-3 items-center"><button type="button" class="minus px-2 bg-navy-700 rounded" aria-label="Remove one">−</button><span>${i.quantity}</span><button type="button" class="plus px-2 bg-navy-700 rounded" aria-label="Add one">+</button></div></div>`;row.querySelector('.minus').onclick=()=>changeQuantity(i.id,-1);row.querySelector('.plus').onclick=()=>changeQuantity(i.id,1);list.appendChild(row)})}
+    function openCart(){document.getElementById('cart-drawer').classList.remove('translate-x-full')}
+    function toggleCart(){document.getElementById('cart-drawer').classList.toggle('translate-x-full')}
+    function simulateCheckout(){alert(cart.length?'Checkout is not connected yet. Your cart is a demo; no order or payment has been placed.':'Your cart is empty. Add a product first.')}
+    const diveSpots=[
+      {id:'anilao',name:'Mabini, Anilao',province:'Batangas, Philippines',lat:13.6892,lng:120.8936,depth:38,temp:'26°C – 29°C',current:'Moderate to Strong',desc:'Known for macro life, reefs, and varied diving conditions.'},
+      {id:'panglao',name:'Napaling, Panglao',province:'Bohol, Philippines',lat:9.5601,lng:123.7385,depth:45,temp:'27°C – 29°C',current:'Mild to Moderate',desc:'Popular for freediving training and reef diving.'},
+      {id:'coron',name:'Coron',province:'Palawan, Philippines',lat:11.9986,lng:120.2043,depth:42,temp:'26°C – 30°C',current:'Variable',desc:'Famous for wreck diving and beautiful marine scenery.'},
+      {id:'moalboal',name:'Moalboal',province:'Cebu, Philippines',lat:9.9431,lng:123.3993,depth:50,temp:'26°C – 30°C',current:'Variable',desc:'Known for sardine schools, reef walls, and marine life.'}
+    ];
+    function selectSpot(spot){selectedSpot=spot;document.getElementById('spot-name').textContent=spot.name;document.getElementById('spot-province').textContent=spot.province;document.getElementById('spot-depth').textContent=spot.depth+'m';document.getElementById('gauge-max-label').textContent='Reference depth ('+spot.depth+'m)';document.getElementById('depth-progress').style.width=Math.min(100,spot.depth)+'%';document.getElementById('spot-desc').textContent=spot.desc+' Depth and conditions are illustrative, not live measurements; verify with a local operator.';document.getElementById('spot-temp').textContent=spot.temp;document.getElementById('spot-current').textContent=spot.current;document.getElementById('rec-gear-title').textContent='Choose fins based on your experience and fit';document.getElementById('rec-gear-desc').textContent='Consult your instructor before selecting stiffness; site depth alone cannot determine appropriate gear.';if(window.diviesMap)window.diviesMap.setView([spot.lat,spot.lng],10)}
+    function scrollToGearAndSelect(){document.getElementById('shop').scrollIntoView({behavior:'smooth'})}
+    function initMap(){const buttons=document.getElementById('spot-buttons');if(window.L){window.diviesMap=L.map('map').setView([11.5,122.5],6);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap contributors'}).addTo(window.diviesMap)}else{document.getElementById('map').textContent='Map unavailable. Please check your connection.'}diveSpots.forEach(spot=>{const b=document.createElement('button');b.className='bg-navy-800 border border-navy-700 rounded-lg px-3 py-2 text-xs text-foam hover:border-cyan-400';b.textContent=spot.name;b.onclick=()=>selectSpot(spot);buttons.appendChild(b);if(window.diviesMap)L.marker([spot.lat,spot.lng]).addTo(window.diviesMap).bindPopup(escapeHTML(spot.name)+' — reference information only').on('click',()=>selectSpot(spot))});selectSpot(diveSpots[0])}
+    document.addEventListener('DOMContentLoaded',()=>{loadProducts();renderCart();initMap()});
+    </script>
+</body>
+</html>
